@@ -274,16 +274,28 @@ async function chat({ model, messages, options = {}, timeout }) {
         return result;
     } catch (error) {
         const isTimeout = error.code === 'ECONNABORTED' || error.message.includes('timeout');
+        const isNotFound = error.response?.status === 404;
 
         logger.error('Ollama chat failed', {
             model,
             messageCount: messages?.length,
             error: error.message,
-            isTimeout
+            isTimeout,
+            isNotFound
         });
 
         if (isTimeout) {
             throw new TimeoutError('ollama_chat', requestTimeout);
+        }
+
+        if (isNotFound) {
+            const err = new AIServiceError(
+                `Model not found: ${model || DEFAULT_CONFIG.defaultModel}`,
+                'ollama',
+                false
+            );
+            err.code = 'MODEL_NOT_FOUND';
+            throw err;
         }
 
         throw new AIServiceError(

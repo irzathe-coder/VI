@@ -223,6 +223,28 @@ function createApp() {
             });
         }
 
+        // Handle JSON parse errors
+        if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+            return res.status(400).json({
+                error: {
+                    code: 'PARSE_ERROR',
+                    message: 'Invalid JSON in request body',
+                    statusCode: 400
+                }
+            });
+        }
+
+        // Handle MODEL_NOT_FOUND from adapter
+        if (err.code === 'MODEL_NOT_FOUND') {
+            return res.status(404).json({
+                error: {
+                    code: 'MODEL_NOT_FOUND',
+                    message: err.message,
+                    statusCode: 404
+                }
+            });
+        }
+
         // Handle unknown errors
         logger.error('Unhandled error', {
             error: err.message,
